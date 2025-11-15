@@ -16,7 +16,7 @@ import {
   SurvivorProjection,
   EnhancedIndividualInput,
   EnhancedCoupleInput
-} from '../types/enhanced-calculator.types';
+} from '../../types/enhanced-calculator.types';
 import { SSARulesEngine } from './SSARulesEngine';
 import { PresentValueService } from './PresentValueService';
 

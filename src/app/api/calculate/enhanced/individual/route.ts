@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { birthDate, pia, lifeExpectancy, inflationRate, discountRate } = body
+    const { birthDate, pia, lifeExpectancy, inflationRate, discountRate, claimingAge } = body
 
     // Validation
     if (!birthDate || !pia || !lifeExpectancy || inflationRate === undefined) {
@@ -60,15 +60,32 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    if (claimingAge !== undefined && (claimingAge < 62 || claimingAge > 70)) {
+      return NextResponse.json(
+        { error: 'Claiming age must be between 62 and 70' },
+        { status: 400 }
+      )
+    }
+
     const effectiveDiscountRate = discountRate ?? config.calculationDefaults.DEFAULT_DISCOUNT_RATE
 
-    const result = enhancedCalculationService.calculateIndividualOptimal({
-      birthDate,
-      pia,
-      lifeExpectancy,
-      inflationRate,
-      discountRate: effectiveDiscountRate,
-    })
+    // Use user-first calculation if claiming age is provided, otherwise use optimal calculation
+    const result = claimingAge !== undefined
+      ? enhancedCalculationService.calculateIndividualUserSelected({
+          birthDate,
+          pia,
+          lifeExpectancy,
+          inflationRate,
+          discountRate: effectiveDiscountRate,
+          userClaimingAge: claimingAge,
+        })
+      : enhancedCalculationService.calculateIndividualOptimal({
+          birthDate,
+          pia,
+          lifeExpectancy,
+          inflationRate,
+          discountRate: effectiveDiscountRate,
+        })
 
     // Wrap result in enhanced format with metadata
     const enhancedResult = {

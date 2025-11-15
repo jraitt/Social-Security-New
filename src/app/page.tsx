@@ -14,7 +14,7 @@ const ResultsDisplay = dynamic(() => import('@/components/ResultsDisplay'), {
 })
 
 export default function Home() {
-  const [calculationMode, setCalculationMode] = useState<'individual' | 'couple'>('individual')
+  const [calculationMode, setCalculationMode] = useState<'individual' | 'couple'>('couple')
   const [calculationResult, setCalculationResult] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -61,33 +61,11 @@ export default function Home() {
   return (
     <div className="space-y-8">
       <div className="bg-white rounded-lg shadow-md p-6">
-        <div className="flex gap-4 mb-6">
-          <button
-            onClick={() => handleModeChange('individual')}
-            className={`px-6 py-2 rounded-md font-medium transition-colors ${
-              calculationMode === 'individual'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            Individual
-          </button>
-          <button
-            onClick={() => handleModeChange('couple')}
-            className={`px-6 py-2 rounded-md font-medium transition-colors ${
-              calculationMode === 'couple'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            Married Couple
-          </button>
-        </div>
-
         <CalculatorForm
           mode={calculationMode}
           onCalculate={handleCalculate}
           isLoading={isLoading}
+          onModeChange={handleModeChange}
         />
       </div>
 
@@ -100,7 +78,7 @@ export default function Home() {
       {isLoading && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-8 text-center">
           <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-4"></div>
-          <p className="text-blue-800">Calculating optimal strategy...</p>
+          <p className="text-blue-800">Calculating your strategy...</p>
         </div>
       )}
 
