@@ -127,7 +127,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
 
     return (
       <>
-        {/* Optimal Strategy Card */}
+        {/* Your Strategy Card */}
         <div className="card border-2 border-secondary-500 bg-secondary-50">
           <div className="flex items-start justify-between mb-3 sm:mb-4">
             <div className="flex items-center gap-2 sm:gap-3">
@@ -149,10 +149,10 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
               </div>
               <div>
                 <h3 className="text-xs sm:text-sm font-medium text-secondary-700 uppercase tracking-wide">
-                  Optimal Strategy
+                  Your Selected Strategy
                 </h3>
                 <p className="text-xs text-secondary-600 mt-0.5 hidden sm:block">
-                  Maximizes your total lifetime benefits
+                  Based on your chosen claiming date
                 </p>
               </div>
             </div>
@@ -212,7 +212,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
           {optimalStrategy && (
             <div className="bg-white rounded-lg p-3 sm:p-4 mb-3 sm:mb-4">
               <p className="text-xs sm:text-sm font-medium text-gray-700 mb-2">
-                Why this strategy is optimal:
+                About your strategy:
               </p>
               <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
                 {optimalStrategy.description}
@@ -326,10 +326,10 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
         {alternativeStrategies.length > 0 && (
           <div className="card">
             <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-3 sm:mb-4">
-              Alternative Strategies
+              Top Alternative Strategies
             </h3>
             <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-4">
-              These strategies provide similar lifetime benefits (within 2% of optimal):
+              Here are the best alternative claiming ages ranked by total lifetime benefits:
             </p>
             <div className="space-y-2 sm:space-y-3">
               {alternativeStrategies.map((strategy) => {
@@ -419,7 +419,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
 
     return (
       <>
-        {/* Optimal Strategy Card */}
+        {/* Your Strategy Card */}
         <div className="card border-2 border-secondary-500 bg-secondary-50">
           <div className="flex items-start justify-between mb-3 sm:mb-4">
             <div className="flex items-center gap-2 sm:gap-3">
@@ -441,10 +441,10 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
               </div>
               <div>
                 <h3 className="text-xs sm:text-sm font-medium text-secondary-700 uppercase tracking-wide">
-                  Optimal Couple Strategy
+                  Your Selected Strategy
                 </h3>
                 <p className="text-xs text-secondary-600 mt-0.5 hidden sm:block">
-                  Maximizes combined household lifetime benefits
+                  Based on your chosen claiming dates
                 </p>
               </div>
             </div>
@@ -452,7 +452,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
 
           {/* Claiming Ages - Prominently Displayed */}
           <div className="mb-4 sm:mb-6">
-            <p className="text-xs sm:text-sm text-gray-600 mb-2 sm:mb-3">Optimal Claiming Ages</p>
+            <p className="text-xs sm:text-sm text-gray-600 mb-2 sm:mb-3">Your Claiming Ages</p>
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <div className="bg-white rounded-lg p-3 sm:p-4 text-center">
                 <p className="text-xs text-gray-600 mb-1">You</p>
@@ -541,7 +541,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
           {/* Explanation */}
           <div className="bg-white rounded-lg p-3 sm:p-4 mb-3 sm:mb-4">
             <p className="text-xs sm:text-sm font-medium text-gray-700 mb-2">
-              Why this strategy is optimal:
+              About your strategy:
             </p>
             <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
               {optimalStrategy.description}
@@ -769,10 +769,10 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
         {alternativeStrategies.length > 0 && (
           <div className="card">
             <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-3 sm:mb-4">
-              Alternative Strategies
+              Top Alternative Strategies
             </h3>
             <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-4">
-              These strategies provide similar combined lifetime benefits (within 2% of optimal):
+              Here are the best alternative claiming age combinations ranked by total lifetime benefits:
             </p>
             <div className="space-y-2 sm:space-y-3">
               {alternativeStrategies.map((strategy, index) => {

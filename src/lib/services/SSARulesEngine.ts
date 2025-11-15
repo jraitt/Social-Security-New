@@ -1,4 +1,4 @@
-import { BenefitBreakdown } from '../types/enhanced-calculator.types';
+import { BenefitBreakdown } from '../../types/enhanced-calculator.types';
 import { cacheService } from './CacheService';
 
 /**

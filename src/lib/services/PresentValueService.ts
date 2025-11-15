@@ -11,7 +11,7 @@ import {
   CoupleYearlyProjection, 
   StrategyEvaluation,
   CoupleStrategyEvaluation 
-} from '../types/enhanced-calculator.types';
+} from '../../types/enhanced-calculator.types';
 
 /**
  * Present value comparison result

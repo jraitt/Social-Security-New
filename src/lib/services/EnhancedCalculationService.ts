@@ -25,7 +25,7 @@ import {
   CoupleStrategyEvaluation,
   StrategyComparison,
   SurvivorProjection,
-} from '../types/enhanced-calculator.types';
+} from '../../types/enhanced-calculator.types';
 import { config } from '../config';
 
 export class EnhancedCalculationService {
@@ -158,14 +158,82 @@ export class EnhancedCalculationService {
   }
 
   /**
-   * Calculate optimal claiming strategy for an individual
-   * 
+   * Calculate user-selected claiming strategy for an individual
+   *
+   * Evaluates the user's selected claiming age, calculates all other claiming ages (62-70),
+   * and returns the top 5 best alternatives.
+   *
+   * @param input - Individual calculation input with user-selected claiming age
+   * @returns Enhanced individual result with user strategy and top 5 alternatives
+   */
+  calculateIndividualUserSelected(input: EnhancedIndividualInput & { userClaimingAge: number }): EnhancedIndividualResult {
+    // Parse birth date and calculate FRA
+    const birthDate = new Date(input.birthDate);
+    const birthYear = birthDate.getFullYear();
+    const fra = this.ssaRules.calculateFRA(birthYear);
+
+    // Evaluate user's selected strategy
+    const userStrategy = this.evaluateStrategy(input.userClaimingAge, input);
+
+    // Evaluate all claiming ages (62-70) for comparison
+    const allStrategies: StrategyEvaluation[] = [];
+
+    for (let claimingAge = 62; claimingAge <= 70; claimingAge++) {
+      const strategy = this.evaluateStrategy(claimingAge, input);
+      allStrategies.push(strategy);
+    }
+
+    // Sort strategies by present value (descending)
+    const sortedStrategies = [...allStrategies].sort((a, b) =>
+      b.presentValue - a.presentValue
+    );
+
+    // Identify optimal strategy (highest present value)
+    const optimalStrategy = sortedStrategies[0];
+
+    // Get top 5 best alternatives (excluding user's selected strategy if it's already optimal)
+    const top5Alternatives = sortedStrategies
+      .filter(s => s.claimingAge !== input.userClaimingAge)
+      .slice(0, 5);
+
+    // Calculate comparison with age 62
+    const age62Strategy = allStrategies.find(s => s.claimingAge === 62);
+    if (!age62Strategy) {
+      throw new Error('Failed to calculate age 62 strategy');
+    }
+
+    const comparisonWithAge62 = {
+      age62MonthlyBenefit: age62Strategy.monthlyBenefit,
+      age62LifetimeBenefit: age62Strategy.lifetimeBenefit,
+      age62PresentValue: age62Strategy.presentValue,
+      additionalLifetimeBenefit: userStrategy.lifetimeBenefit - age62Strategy.lifetimeBenefit,
+      additionalPresentValue: userStrategy.presentValue - age62Strategy.presentValue,
+      percentageIncrease: ((userStrategy.lifetimeBenefit - age62Strategy.lifetimeBenefit) / age62Strategy.lifetimeBenefit) * 100,
+    };
+
+    return {
+      optimalAge: userStrategy.claimingAge, // Show user's selected age as "optimal" for user-first approach
+      optimalMonthlyBenefit: userStrategy.monthlyBenefit,
+      optimalLifetimeBenefit: userStrategy.lifetimeBenefit,
+      optimalPresentValue: userStrategy.presentValue,
+      fra,
+      yearlyProjections: userStrategy.yearlyProjections,
+      allStrategies: sortedStrategies,
+      alternativeStrategies: top5Alternatives,
+      comparisonWithAge62,
+      userStrategy, // Include the user's selected strategy separately
+    };
+  }
+
+  /**
+   * Calculate optimal claiming strategy for an individual (legacy method)
+   *
    * Evaluates all claiming ages (62-70), calculates total benefits for each age,
    * identifies the strategy with highest total benefits, and generates alternative
    * strategies within 2% of optimal.
-   * 
+   *
    * Requirements: 1.1, 1.3, 1.4
-   * 
+   *
    * @param input - Individual calculation input
    * @returns Enhanced individual result with optimal strategy and alternatives
    */
@@ -232,20 +300,124 @@ export class EnhancedCalculationService {
   }
 
   /**
-   * Calculate optimal claiming strategy for a couple
-   * 
+   * Calculate user-selected claiming strategy for a couple
+   *
+   * Evaluates the user's selected claiming ages, calculates all other combinations (62-70 for each),
+   * and returns the top 5 best alternatives.
+   *
+   * @param input - Couple calculation input with user-selected claiming ages
+   * @returns Enhanced couple result with user strategy and top 5 alternatives
+   */
+  calculateCoupleUserSelected(
+    input: EnhancedCoupleInput & { userSpouse1Age: number; userSpouse2Age: number }
+  ): EnhancedCoupleResult {
+    // Clear memo cache for new calculation
+    this.clearMemoCache();
+
+    // Parse birth dates and calculate FRAs
+    const spouse1BirthDate = new Date(input.spouse1.birthDate);
+    const spouse2BirthDate = new Date(input.spouse2.birthDate);
+    const spouse1BirthYear = spouse1BirthDate.getFullYear();
+    const spouse2BirthYear = spouse2BirthDate.getFullYear();
+    const spouse1Fra = this.ssaRules.calculateFRA(spouse1BirthYear);
+    const spouse2Fra = this.ssaRules.calculateFRA(spouse2BirthYear);
+
+    // Determine higher earner
+    const higherEarnerSpouse: 1 | 2 = input.spouse1.pia >= input.spouse2.pia ? 1 : 2;
+
+    // Evaluate user's selected strategy
+    const userStrategy = this.evaluateCoupleStrategyMemoized(
+      input.userSpouse1Age,
+      input.userSpouse2Age,
+      input,
+      spouse1BirthDate,
+      spouse2BirthDate,
+      spouse1Fra,
+      spouse2Fra
+    );
+
+    // Generate all claiming age combinations (62-70 for each)
+    const allStrategies: CoupleStrategyEvaluation[] = [];
+
+    for (let spouse1Age = 62; spouse1Age <= 70; spouse1Age++) {
+      for (let spouse2Age = 62; spouse2Age <= 70; spouse2Age++) {
+        const strategy = this.evaluateCoupleStrategyMemoized(
+          spouse1Age,
+          spouse2Age,
+          input,
+          spouse1BirthDate,
+          spouse2BirthDate,
+          spouse1Fra,
+          spouse2Fra
+        );
+        allStrategies.push(strategy);
+      }
+    }
+
+    // Sort strategies by combined present value (descending)
+    const sortedStrategies = [...allStrategies].sort((a, b) =>
+      b.combinedPresentValue - a.combinedPresentValue
+    );
+
+    // Identify optimal strategy (highest present value)
+    const optimalStrategy = sortedStrategies[0];
+
+    // Get top 5 best alternatives (excluding user's selected strategy)
+    const top5Alternatives = sortedStrategies
+      .filter(s =>
+        !(s.spouse1ClaimingAge === input.userSpouse1Age &&
+          s.spouse2ClaimingAge === input.userSpouse2Age)
+      )
+      .slice(0, 5);
+
+    // Generate survivor scenarios for user's selected strategy
+    const survivorScenarios = {
+      spouse1Outlives: this.projectionService.projectSurvivorScenario(
+        2, // Spouse 2 dies first
+        input,
+        input.userSpouse1Age,
+        input.userSpouse2Age,
+        spouse1BirthDate,
+        spouse2BirthDate
+      ),
+      spouse2Outlives: this.projectionService.projectSurvivorScenario(
+        1, // Spouse 1 dies first
+        input,
+        input.userSpouse1Age,
+        input.userSpouse2Age,
+        spouse1BirthDate,
+        spouse2BirthDate
+      ),
+    };
+
+    return {
+      optimalStrategy: userStrategy, // Show user's selected strategy as "optimal" for user-first approach
+      optimalPresentValue: userStrategy.combinedPresentValue,
+      spouse1Fra,
+      spouse2Fra,
+      higherEarnerSpouse,
+      yearlyProjections: userStrategy.yearlyProjections,
+      survivorScenarios,
+      allStrategies: sortedStrategies,
+      alternativeStrategies: top5Alternatives,
+    };
+  }
+
+  /**
+   * Calculate optimal claiming strategy for a couple (legacy method)
+   *
    * Generates all claiming age combinations (62-70 for each spouse),
    * evaluates each combination with spousal and survivor benefits,
    * identifies the strategy with highest combined benefits, and generates
    * alternative strategies within 2% of optimal.
-   * 
+   *
    * Performance optimizations:
    * - Parallel strategy evaluation using Promise.all
    * - Memoization of strategy evaluations
    * - Batch processing of age combinations
-   * 
+   *
    * Requirements: 1.1, 1.2, 4.1, 5.1
-   * 
+   *
    * @param input - Couple calculation input
    * @returns Enhanced couple result with optimal strategy and alternatives
    */

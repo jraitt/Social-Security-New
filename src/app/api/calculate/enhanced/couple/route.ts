@@ -81,14 +81,39 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Validate claiming ages if provided
+    if (spouse1.claimingAge !== undefined && (spouse1.claimingAge < 62 || spouse1.claimingAge > 70)) {
+      return NextResponse.json(
+        { error: 'Spouse 1 claiming age must be between 62 and 70' },
+        { status: 400 }
+      )
+    }
+
+    if (spouse2.claimingAge !== undefined && (spouse2.claimingAge < 62 || spouse2.claimingAge > 70)) {
+      return NextResponse.json(
+        { error: 'Spouse 2 claiming age must be between 62 and 70' },
+        { status: 400 }
+      )
+    }
+
     const effectiveDiscountRate = discountRate ?? config.calculationDefaults.DEFAULT_DISCOUNT_RATE
 
-    const result = enhancedCalculationService.calculateCoupleOptimal({
-      spouse1,
-      spouse2,
-      inflationRate,
-      discountRate: effectiveDiscountRate,
-    })
+    // Use user-first calculation if claiming ages are provided, otherwise use optimal calculation
+    const result = (spouse1.claimingAge !== undefined && spouse2.claimingAge !== undefined)
+      ? enhancedCalculationService.calculateCoupleUserSelected({
+          spouse1,
+          spouse2,
+          inflationRate,
+          discountRate: effectiveDiscountRate,
+          userSpouse1Age: spouse1.claimingAge,
+          userSpouse2Age: spouse2.claimingAge,
+        })
+      : enhancedCalculationService.calculateCoupleOptimal({
+          spouse1,
+          spouse2,
+          inflationRate,
+          discountRate: effectiveDiscountRate,
+        })
 
     // Wrap result in enhanced format with metadata
     const enhancedResult = {

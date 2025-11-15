@@ -155,19 +155,19 @@ export interface EnhancedIndividualResult {
   optimalMonthlyBenefit: number; // Monthly benefit at optimal age
   optimalLifetimeBenefit: number; // Total lifetime benefits
   optimalPresentValue: number; // Present value of optimal strategy
-  
+
   // Full Retirement Age
   fra: number; // Full Retirement Age
-  
+
   // Year-by-year projections
   yearlyProjections: YearlyProjection[]; // Detailed projections
-  
+
   // All evaluated strategies
   allStrategies: StrategyEvaluation[]; // All strategies (62-70)
-  
+
   // Alternative strategies within 2%
   alternativeStrategies: StrategyEvaluation[]; // Near-optimal alternatives
-  
+
   // Comparison with age 62
   comparisonWithAge62: {
     age62LifetimeBenefit: number;
@@ -176,7 +176,10 @@ export interface EnhancedIndividualResult {
     additionalPresentValue: number;
     percentageIncrease: number;
   };
-  
+
+  // User-selected strategy (for user-first approach)
+  userStrategy?: StrategyEvaluation;
+
   // Backward compatibility - keep existing fields
   optimalInflationAdjustedBenefit?: number;
   strategies?: StrategyEvaluation[];
