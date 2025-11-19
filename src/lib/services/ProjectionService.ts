@@ -117,15 +117,19 @@ export class ProjectionService {
         colaRate
       );
       
-      // Calculate annual benefit (12 months)
-      // For the claiming year, may receive partial year
+      // Calculate annual benefit (12 months or partial year)
       let monthsInYear = 12;
-      if (age === claimingAge) {
-        // Assume claiming at start of year for simplicity
-        monthsInYear = 12;
+      
+      // For the claiming year, calculate partial year based on claiming month
+      if (age === claimingAge && input.claimingDate) {
+        const claimingDate = new Date(input.claimingDate);
+        const claimingMonth = claimingDate.getMonth(); // 0-11
+        // Benefits start the month of claiming, so months = 12 - claimingMonth
+        monthsInYear = 12 - claimingMonth;
       }
+      
+      // Last year may be partial based on life expectancy
       if (age === input.lifeExpectancy) {
-        // Last year may be partial
         monthsInYear = Math.min(12, Math.round((input.lifeExpectancy - Math.floor(input.lifeExpectancy)) * 12) || 12);
       }
       
@@ -272,9 +276,27 @@ export class ProjectionService {
       // No survivor benefits in this projection (handled separately)
       const survivorBenefit = 0;
       
-      // Calculate totals
+      // Calculate partial year months for each spouse separately
+      let spouse1Months = 12;
+      let spouse2Months = 12;
+      
+      if (spouse1Age === spouse1ClaimingAge && spouse1Claimed && input.spouse1.claimingDate) {
+        const claimingMonth = new Date(input.spouse1.claimingDate).getMonth();
+        spouse1Months = 12 - claimingMonth;
+      }
+      
+      if (spouse2Age === spouse2ClaimingAge && spouse2Claimed && input.spouse2.claimingDate) {
+        const claimingMonth = new Date(input.spouse2.claimingDate).getMonth();
+        spouse2Months = 12 - claimingMonth;
+      }
+      
+      // Calculate annual benefits with partial year support
+      const spouse1AnnualBenefit = spouse1RetirementBenefit * spouse1Months;
+      const spouse2AnnualBenefit = spouse2RetirementBenefit * spouse2Months;
+      const spousalAnnualBenefit = spousalBenefit * Math.min(spouse1Months, spouse2Months);
+      
+      const totalAnnualBenefit = spouse1AnnualBenefit + spouse2AnnualBenefit + spousalAnnualBenefit;
       const totalMonthlyBenefit = spouse1RetirementBenefit + spouse2RetirementBenefit + spousalBenefit;
-      const totalAnnualBenefit = totalMonthlyBenefit * 12;
       
       // Apply inflation adjustment if enabled
       let inflationAdjustedTotal = totalAnnualBenefit;

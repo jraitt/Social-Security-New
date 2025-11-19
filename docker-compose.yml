@@ -7,7 +7,7 @@ services:
       target: development
     container_name: ssc-nextjs-dev
     ports:
-      - "3000:3000"
+      - "3005:3000"
     volumes:
       - .:/app
       - /app/node_modules

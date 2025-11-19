@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 
 // Import components
@@ -11,6 +11,7 @@ const CalculatorForm = dynamic(() => import('@/components/CalculatorForm'), {
 
 const ResultsDisplay = dynamic(() => import('@/components/ResultsDisplay'), {
   ssr: false,
+  loading: () => <div>Loading results...</div>,
 })
 
 export default function Home() {
@@ -29,12 +30,30 @@ export default function Home() {
         ? '/api/calculate/enhanced/individual'
         : '/api/calculate/enhanced/couple'
 
+      // Transform the data to match API expectations
+      let requestBody: any
+      if (calculationMode === 'individual') {
+        requestBody = {
+          ...data.individual,
+          discountRate: data.assumptions?.discountRate,
+        }
+      } else {
+        requestBody = {
+          spouse1: data.couple.spouse1,
+          spouse2: data.couple.spouse2,
+          inflationRate: data.couple.inflationRate,
+          discountRate: data.assumptions?.discountRate,
+        }
+      }
+
+      console.log('Sending to API:', requestBody)
+
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(requestBody),
       })
 
       if (!response.ok) {
@@ -43,7 +62,16 @@ export default function Home() {
       }
 
       const result = await response.json()
-      setCalculationResult(result)
+      console.log('Calculation result:', result)
+      
+      // Unwrap the result - API returns {type: 'couple', couple: {...}} or {type: 'individual', individual: {...}}
+      // but ResultsDisplay expects the data directly
+      const unwrappedResult = calculationMode === 'couple' ? result.couple : result.individual
+      console.log('Unwrapped result:', unwrappedResult)
+      console.log('Setting calculation result...')
+      
+      setCalculationResult(unwrappedResult)
+      console.log('Result set!')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred')
       console.error('Calculation error:', err)
@@ -52,11 +80,12 @@ export default function Home() {
     }
   }
 
-  const handleModeChange = (mode: 'individual' | 'couple') => {
+  const handleModeChange = useCallback((mode: 'individual' | 'couple') => {
+    console.log('MODE CHANGE CALLED! Changing to:', mode)
     setCalculationMode(mode)
     setCalculationResult(null)
     setError(null)
-  }
+  }, [])
 
   return (
     <div className="space-y-8">

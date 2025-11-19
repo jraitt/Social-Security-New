@@ -157,22 +157,30 @@ const ProjectionTable: React.FC<ProjectionTableProps> = ({
       return { totalBenefit };
     } else {
       const coupleProjections = projections as CoupleYearlyProjection[];
-      const totalRetirement = coupleProjections.reduce(
-        (sum, proj) => sum + (proj.spouse1RetirementBenefit + proj.spouse2RetirementBenefit) * 12,
-        0
-      );
-      const totalSpousal = coupleProjections.reduce(
-        (sum, proj) => sum + proj.spousalBenefit * 12,
-        0
-      );
-      const totalSurvivor = coupleProjections.reduce(
-        (sum, proj) => sum + proj.survivorBenefit * 12,
-        0
-      );
+      
+      // Calculate totals by distributing totalAnnualBenefit proportionally
+      let totalRetirement = 0;
+      let totalSpousal = 0;
+      let totalSurvivor = 0;
+      
+      coupleProjections.forEach((proj) => {
+        const monthlyTotal = proj.spouse1RetirementBenefit + 
+                            proj.spouse2RetirementBenefit + 
+                            proj.spousalBenefit + 
+                            proj.survivorBenefit;
+        
+        if (monthlyTotal > 0) {
+          totalRetirement += ((proj.spouse1RetirementBenefit + proj.spouse2RetirementBenefit) / monthlyTotal) * proj.totalAnnualBenefit;
+          totalSpousal += (proj.spousalBenefit / monthlyTotal) * proj.totalAnnualBenefit;
+          totalSurvivor += (proj.survivorBenefit / monthlyTotal) * proj.totalAnnualBenefit;
+        }
+      });
+      
       const totalBenefit = coupleProjections.reduce(
         (sum, proj) => sum + proj.totalAnnualBenefit,
         0
       );
+      
       return { totalRetirement, totalSpousal, totalSurvivor, totalBenefit };
     }
   };
@@ -199,9 +207,22 @@ const ProjectionTable: React.FC<ProjectionTableProps> = ({
       // Couple data rows
       const coupleProjections = projections as CoupleYearlyProjection[];
       coupleProjections.forEach((proj) => {
-        const retirementTotal = (proj.spouse1RetirementBenefit + proj.spouse2RetirementBenefit) * 12;
-        const spousalTotal = proj.spousalBenefit * 12;
-        const survivorTotal = proj.survivorBenefit * 12;
+        // Calculate annual amounts by distributing totalAnnualBenefit proportionally
+        const monthlyTotal = proj.spouse1RetirementBenefit + 
+                            proj.spouse2RetirementBenefit + 
+                            proj.spousalBenefit + 
+                            proj.survivorBenefit;
+        
+        let retirementTotal = 0;
+        let spousalTotal = 0;
+        let survivorTotal = 0;
+        
+        if (monthlyTotal > 0) {
+          retirementTotal = ((proj.spouse1RetirementBenefit + proj.spouse2RetirementBenefit) / monthlyTotal) * proj.totalAnnualBenefit;
+          spousalTotal = (proj.spousalBenefit / monthlyTotal) * proj.totalAnnualBenefit;
+          survivorTotal = (proj.survivorBenefit / monthlyTotal) * proj.totalAnnualBenefit;
+        }
+        
         csvContent += `${proj.year},${proj.spouse1Age},${proj.spouse2Age},${retirementTotal},${spousalTotal},${survivorTotal},${proj.totalAnnualBenefit},${proj.cumulativeBenefit}\n`;
       });
       
@@ -441,14 +462,46 @@ const ProjectionTable: React.FC<ProjectionTableProps> = ({
                   <>
                     {sortedProjections.map((proj) => {
                       const coupleProj = proj as CoupleYearlyProjection;
-                      const spouse1Retirement = coupleProj.spouse1RetirementBenefit * 12;
-                      const spouse2Retirement = coupleProj.spouse2RetirementBenefit * 12;
-                      const spousalTotal = coupleProj.spousalBenefit * 12;
-                      const survivorTotal = coupleProj.survivorBenefit * 12;
                       
-                      // Note: spousalBenefit is the total for both spouses
-                      // Typically goes to the lower-earning spouse (spouse2 in most cases)
-                      // For accurate breakdown, backend would need to track separately
+                      // For display purposes, we need to show annual amounts
+                      // The backend provides monthly rates, but totalAnnualBenefit accounts for partial years
+                      // We'll calculate what the individual components should be based on the total
+                      
+                      const monthlyTotal = coupleProj.spouse1RetirementBenefit + 
+                                          coupleProj.spouse2RetirementBenefit + 
+                                          coupleProj.spousalBenefit + 
+                                          coupleProj.survivorBenefit;
+                      
+                      // If monthly total is 0, just show zeros
+                      if (monthlyTotal === 0) {
+                        return (
+                          <tr key={coupleProj.year} className="hover:bg-gray-50">
+                            <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+                              {coupleProj.year}
+                            </td>
+                            <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900">
+                              {coupleProj.spouse1Age} / {coupleProj.spouse2Age}
+                            </td>
+                            <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-right">—</td>
+                            <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-right">—</td>
+                            <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-right">—</td>
+                            <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-right">—</td>
+                            <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-right">—</td>
+                            <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-right font-medium">
+                              {formatCurrency(coupleProj.totalAnnualBenefit)}
+                            </td>
+                            <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-500 text-right">
+                              {formatCurrency(coupleProj.cumulativeBenefit)}
+                            </td>
+                          </tr>
+                        );
+                      }
+                      
+                      // Calculate each component's proportion of the total and apply to annual benefit
+                      const spouse1Retirement = (coupleProj.spouse1RetirementBenefit / monthlyTotal) * coupleProj.totalAnnualBenefit;
+                      const spouse2Retirement = (coupleProj.spouse2RetirementBenefit / monthlyTotal) * coupleProj.totalAnnualBenefit;
+                      const spousalTotal = (coupleProj.spousalBenefit / monthlyTotal) * coupleProj.totalAnnualBenefit;
+                      const survivorTotal = (coupleProj.survivorBenefit / monthlyTotal) * coupleProj.totalAnnualBenefit;
                       
                       return (
                         <tr key={coupleProj.year} className="hover:bg-gray-50">
@@ -459,19 +512,19 @@ const ProjectionTable: React.FC<ProjectionTableProps> = ({
                             {coupleProj.spouse1Age} / {coupleProj.spouse2Age}
                           </td>
                           <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-right">
-                            {formatCurrency(spouse1Retirement)}
+                            {spouse1Retirement > 0.5 ? formatCurrency(spouse1Retirement) : '—'}
                           </td>
                           <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-right">
                             —
                           </td>
                           <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-right">
-                            {formatCurrency(spouse2Retirement)}
+                            {spouse2Retirement > 0.5 ? formatCurrency(spouse2Retirement) : '—'}
                           </td>
                           <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-right">
-                            {spousalTotal > 0 ? formatCurrency(spousalTotal) : '—'}
+                            {spousalTotal > 0.5 ? formatCurrency(spousalTotal) : '—'}
                           </td>
                           <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-right">
-                            {survivorTotal > 0 ? formatCurrency(survivorTotal) : '—'}
+                            {survivorTotal > 0.5 ? formatCurrency(survivorTotal) : '—'}
                           </td>
                           <td className="px-3 py-4 whitespace-nowrap text-sm text-gray-900 text-right font-medium">
                             {formatCurrency(coupleProj.totalAnnualBenefit)}

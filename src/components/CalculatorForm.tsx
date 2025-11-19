@@ -187,19 +187,20 @@ const CalculatorForm: React.FC<CalculatorFormProps> = ({
       return 'Birth date must be entered first';
     }
 
-    const claiming = new Date(claimingDateStr + '-01'); // Add day for parsing
+    const claiming = new Date(claimingDateStr);
     if (isNaN(claiming.getTime())) {
       return 'Invalid claiming date';
     }
 
-    const minDate = calculateMinClaimingDate(birthDateStr);
-    const maxDate = calculateMaxClaimingDate(birthDateStr);
+    const birth = new Date(birthDateStr);
+    const ageInYears = (claiming.getTime() - birth.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
 
-    if (minDate && claiming < minDate) {
+    if (ageInYears < 62) {
       return 'Cannot claim before age 62';
     }
 
-    if (maxDate && claiming > maxDate) {
+    // Allow up to and including 70th birthday (add small tolerance for floating point)
+    if (ageInYears > 70.01) {
       return 'Cannot claim after age 70';
     }
 
@@ -247,8 +248,7 @@ const CalculatorForm: React.FC<CalculatorFormProps> = ({
 
       // Spousal benefits date is optional - only validate if provided
       if (spousalBenefitsDate) {
-        // For now, just check it's a valid date format
-        const spousalDate = new Date(spousalBenefitsDate + '-01');
+        const spousalDate = new Date(spousalBenefitsDate);
         if (isNaN(spousalDate.getTime())) {
           newErrors.spousalBenefitsDate = 'Invalid date format';
         }
@@ -264,11 +264,11 @@ const CalculatorForm: React.FC<CalculatorFormProps> = ({
   };
 
   /**
-   * Convert claiming date (YYYY-MM) to claiming age
+   * Convert claiming date to claiming age
    */
   const calculateClaimingAge = (birthDateStr: string, claimingDateStr: string): number => {
     const birth = new Date(birthDateStr);
-    const claiming = new Date(claimingDateStr + '-01');
+    const claiming = new Date(claimingDateStr);
 
     let age = claiming.getFullYear() - birth.getFullYear();
     const monthDiff = claiming.getMonth() - birth.getMonth();
@@ -449,11 +449,11 @@ const CalculatorForm: React.FC<CalculatorFormProps> = ({
           {/* Claiming Date */}
           <div>
             <label htmlFor="yourClaimingDate" className="block text-sm font-medium text-gray-700 mb-2">
-              Month / Year to Claim Benefits
+              Date to Claim Benefits
               <span className="text-gray-500 text-xs ml-2">Age 62-70</span>
             </label>
             <input
-              type="month"
+              type="date"
               id="yourClaimingDate"
               value={maritalStatus === 'single' ? claimingDate : spouse1ClaimingDate}
               onChange={(e) => {
@@ -472,7 +472,6 @@ const CalculatorForm: React.FC<CalculatorFormProps> = ({
                   [maritalStatus === 'single' ? 'claimingDate' : 'spouse1ClaimingDate']: error
                 }));
               }}
-              {...getClaimingDateConstraints(maritalStatus === 'single' ? birthDate : spouse1BirthDate)}
               className={`input-field ${
                 (maritalStatus === 'single' ? errors.claimingDate : errors.spouse1ClaimingDate) ? 'border-red-500' : ''
               }`}
@@ -545,11 +544,11 @@ const CalculatorForm: React.FC<CalculatorFormProps> = ({
             {/* Claiming Date */}
             <div>
               <label htmlFor="spouseClaimingDate" className="block text-sm font-medium text-gray-700 mb-2">
-                Month / Year to Claim Benefits
+                Date to Claim Benefits
                 <span className="text-gray-500 text-xs ml-2">Age 62-70</span>
               </label>
               <input
-                type="month"
+                type="date"
                 id="spouseClaimingDate"
                 value={spouse2ClaimingDate}
                 onChange={(e) => setSpouse2ClaimingDate(e.target.value)}
@@ -557,7 +556,6 @@ const CalculatorForm: React.FC<CalculatorFormProps> = ({
                   const error = validateClaimingDate(spouse2ClaimingDate, spouse2BirthDate);
                   setErrors(prev => ({ ...prev, spouse2ClaimingDate: error }));
                 }}
-                {...getClaimingDateConstraints(spouse2BirthDate)}
                 className={`input-field ${errors.spouse2ClaimingDate ? 'border-red-500' : ''}`}
                 disabled={isLoading}
               />
@@ -579,10 +577,10 @@ const CalculatorForm: React.FC<CalculatorFormProps> = ({
 
             <div>
               <label htmlFor="spousalBenefitsDate" className="block text-sm font-medium text-gray-700 mb-2">
-                Month / Year to Claim Spousal Benefits (Optional)
+                Date to Claim Spousal Benefits (Optional)
               </label>
               <input
-                type="month"
+                type="date"
                 id="spousalBenefitsDate"
                 value={spousalBenefitsDate}
                 onChange={(e) => setSpousalBenefitsDate(e.target.value)}

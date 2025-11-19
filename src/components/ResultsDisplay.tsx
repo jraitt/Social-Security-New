@@ -70,6 +70,8 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
   onDiscountRateChange,
   inputData 
 }) => {
+  console.log('ResultsDisplay rendering with:', { result, mode });
+  
   // State for selected strategy (for comparison and projection display)
   const [selectedStrategy, setSelectedStrategy] = useState<StrategyEvaluation | CoupleStrategyEvaluation | null>(null);
 
@@ -719,26 +721,17 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
 
         {/* Year-by-Year Projection Table */}
         {hasEnhancedFeatures && (coupleResult as any).yearlyProjections && (
-          <div className="card">
-            <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-3 sm:mb-4">
-              Year-by-Year Benefit Projections
-            </h3>
-            <p className="text-xs sm:text-sm text-gray-600 mb-3 sm:mb-4">
-              Detailed breakdown of combined household benefits from claiming ages through life expectancy
-              {selectedStrategy && ` for ages ${(selectedStrategy as CoupleStrategyEvaluation).spouse1ClaimingAge}/${(selectedStrategy as CoupleStrategyEvaluation).spouse2ClaimingAge}`}:
-            </p>
-            <Suspense fallback={<ComponentLoader />}>
-              <ProjectionTable
-                projections={
-                  selectedStrategy && (selectedStrategy as CoupleStrategyEvaluation).yearlyProjections
-                    ? (selectedStrategy as CoupleStrategyEvaluation).yearlyProjections
-                    : (coupleResult as any).yearlyProjections as CoupleYearlyProjection[]
-                }
-                mode="couple"
-                showSurvivorScenarios={true}
-              />
-            </Suspense>
-          </div>
+          <Suspense fallback={<ComponentLoader />}>
+            <ProjectionTable
+              projections={
+                selectedStrategy && (selectedStrategy as CoupleStrategyEvaluation).yearlyProjections
+                  ? (selectedStrategy as CoupleStrategyEvaluation).yearlyProjections
+                  : (coupleResult as any).yearlyProjections as CoupleYearlyProjection[]
+              }
+              mode="couple"
+              showSurvivorScenarios={true}
+            />
+          </Suspense>
         )}
 
         {/* Present Value Display */}
@@ -868,8 +861,8 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
         </Suspense>
       </div>
 
-      {mode === 'individual' && result.individual && renderIndividualResults(result.individual)}
-      {mode === 'couple' && result.couple && renderCoupleResults(result.couple)}
+      {mode === 'individual' && renderIndividualResults(result)}
+      {mode === 'couple' && renderCoupleResults(result)}
     </div>
   );
 };
