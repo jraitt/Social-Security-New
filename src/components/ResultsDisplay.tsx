@@ -205,7 +205,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
                 <p className="text-xl sm:text-2xl font-bold text-gray-900">
                   {formatCurrency(optimalPresentValue)}
                 </p>
-                <p className="text-xs text-gray-500 mt-1">in today's dollars</p>
+                <p className="text-xs text-gray-500 mt-1">in today&apos;s dollars</p>
               </div>
             )}
           </div>
@@ -535,7 +535,7 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
                 <p className="text-xl sm:text-2xl font-bold text-gray-900">
                   {formatCurrency(optimalPresentValue)}
                 </p>
-                <p className="text-xs text-gray-500 mt-1">in today's dollars</p>
+                <p className="text-xs text-gray-500 mt-1">in today&apos;s dollars</p>
               </div>
             )}
           </div>
@@ -665,13 +665,13 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
         )}
 
         {/* Legacy Survivor Benefits Display - Fallback for non-enhanced results */}
-        {!hasEnhancedFeatures && optimalStrategy.survivorBenefitScenarios.length > 0 && (
+        {!hasEnhancedFeatures && 'survivorBenefitScenarios' in optimalStrategy && (optimalStrategy as any).survivorBenefitScenarios && (optimalStrategy as any).survivorBenefitScenarios.length > 0 && (
           <div className="card">
             <h3 className="text-lg sm:text-xl font-semibold text-gray-800 mb-3 sm:mb-4">
               Survivor Benefit Scenarios
             </h3>
             <div className="space-y-3">
-              {optimalStrategy.survivorBenefitScenarios.map((scenario, index) => (
+              {(optimalStrategy as any).survivorBenefitScenarios.map((scenario: any, index: number) => (
                 <div key={index} className="bg-gray-50 rounded-lg p-3 sm:p-4">
                   <p className="text-xs sm:text-sm font-medium text-gray-700 mb-2">
                     If Spouse {scenario.deceasedSpouse} passes away:
@@ -861,8 +861,8 @@ const ResultsDisplay: React.FC<ResultsDisplayProps> = ({
         </Suspense>
       </div>
 
-      {mode === 'individual' && renderIndividualResults(result)}
-      {mode === 'couple' && renderCoupleResults(result)}
+      {mode === 'individual' && result.individual && renderIndividualResults(result.individual)}
+      {mode === 'couple' && result.couple && renderCoupleResults(result.couple)}
     </div>
   );
 };

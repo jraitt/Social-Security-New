@@ -85,11 +85,11 @@ const ExportButton: React.FC<ExportButtonProps> = ({ result, mode, inputData }) 
    */
   const generateIndividualCsv = (individualResult: IndividualResult): string => {
     const lines: string[] = [];
-    const assumptions = result.metadata.assumptions;
+    const assumptions = result.metadata?.assumptions;
 
     // Header
     lines.push('Social Security Calculation Results - Individual');
-    lines.push(`Generated: ${new Date(result.metadata.calculatedAt).toLocaleString('en-US')}`);
+    lines.push(`Generated: ${result.metadata?.calculatedAt ? new Date(result.metadata.calculatedAt).toLocaleString('en-US') : new Date().toLocaleString('en-US')}`);
     lines.push('');
 
     // Input Parameters
@@ -101,8 +101,10 @@ const ExportButton: React.FC<ExportButtonProps> = ({ result, mode, inputData }) 
       lines.push(`Primary Insurance Amount (PIA),${formatCurrency(inputData.pia)}`);
     }
 
-    lines.push(`Inflation Rate,${(assumptions.inflationRate * 100).toFixed(2)}%`);
-    if (assumptions.discountRate !== undefined) {
+    if (assumptions?.inflationRate !== undefined) {
+      lines.push(`Inflation Rate,${(assumptions.inflationRate * 100).toFixed(2)}%`);
+    }
+    if (assumptions?.discountRate !== undefined) {
       lines.push(`Discount Rate,${(assumptions.discountRate * 100).toFixed(2)}%`);
     }
     lines.push('');
@@ -167,12 +169,12 @@ const ExportButton: React.FC<ExportButtonProps> = ({ result, mode, inputData }) 
    */
   const generateCoupleCsv = (coupleResult: CoupleResult): string => {
     const lines: string[] = [];
-    const assumptions = result.metadata.assumptions;
+    const assumptions = result.metadata?.assumptions;
     const { optimalStrategy } = coupleResult;
 
     // Header
     lines.push('Social Security Calculation Results - Couple');
-    lines.push(`Generated: ${new Date(result.metadata.calculatedAt).toLocaleString('en-US')}`);
+    lines.push(`Generated: ${result.metadata?.calculatedAt ? new Date(result.metadata.calculatedAt).toLocaleString('en-US') : new Date().toLocaleString('en-US')}`);
     lines.push('');
 
     // Input Parameters
@@ -187,8 +189,10 @@ const ExportButton: React.FC<ExportButtonProps> = ({ result, mode, inputData }) 
       lines.push(`  Birth Date,${formatDate(inputData.spouse2.birthDate)}`);
       lines.push(`  Primary Insurance Amount (PIA),${formatCurrency(inputData.spouse2.pia)}`);
     }
-    lines.push(`Inflation Rate,${(assumptions.inflationRate * 100).toFixed(2)}%`);
-    if (assumptions.discountRate !== undefined) {
+    if (assumptions?.inflationRate !== undefined) {
+      lines.push(`Inflation Rate,${(assumptions.inflationRate * 100).toFixed(2)}%`);
+    }
+    if (assumptions?.discountRate !== undefined) {
       lines.push(`Discount Rate,${(assumptions.discountRate * 100).toFixed(2)}%`);
     }
     lines.push('');
@@ -239,10 +243,10 @@ const ExportButton: React.FC<ExportButtonProps> = ({ result, mode, inputData }) 
         }
       }
       lines.push('');
-    } else if (optimalStrategy.survivorBenefitScenarios && optimalStrategy.survivorBenefitScenarios.length > 0) {
+    } else if ('survivorBenefitScenarios' in optimalStrategy && (optimalStrategy as any).survivorBenefitScenarios && (optimalStrategy as any).survivorBenefitScenarios.length > 0) {
       // Legacy survivor scenarios
       lines.push('SURVIVOR BENEFIT SCENARIOS');
-      optimalStrategy.survivorBenefitScenarios.forEach((scenario) => {
+      (optimalStrategy as any).survivorBenefitScenarios.forEach((scenario: any) => {
         lines.push(`If Spouse ${scenario.deceasedSpouse} Passes Away`);
         lines.push(`  Survivor Benefit (monthly),${formatCurrency(scenario.survivorBenefit)}`);
         lines.push(`  Years as Survivor,${scenario.yearsAsSurvivor}`);

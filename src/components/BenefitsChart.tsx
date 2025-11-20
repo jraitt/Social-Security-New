@@ -26,7 +26,16 @@ import {
   ResponsiveContainer,
   ReferenceDot,
 } from 'recharts';
-import { BenefitsChartProps, ChartDataPoint } from '../types/calculator.types';
+import { ChartDataPoint } from '../lib/services/ProjectionService';
+
+/**
+ * Props for BenefitsChart component
+ */
+interface BenefitsChartProps {
+  data: ChartDataPoint[];
+  optimalAge: number;
+  mode?: 'individual' | 'couple';
+}
 
 /**
  * Custom tooltip component for displaying detailed benefit information

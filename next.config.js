@@ -1,13 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // Enable standalone output for Docker
-  output: 'standalone',
-  // Enable Server Actions
-  experimental: {
-    serverActions: {
-      bodySizeLimit: '2mb',
-    },
+  // Enable static export for Capacitor
+  output: 'export',
+  // Disable image optimization for static export
+  images: {
+    unoptimized: true,
   },
   // Optimize for production
   swcMinify: true,

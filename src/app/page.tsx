@@ -2,6 +2,8 @@
 
 import { useState, useCallback } from 'react'
 import dynamic from 'next/dynamic'
+import { EnhancedCalculationService } from '@/lib/services/EnhancedCalculationService'
+import { config } from '@/lib/config'
 
 // Import components
 const CalculatorForm = dynamic(() => import('@/components/CalculatorForm'), {
@@ -13,6 +15,9 @@ const ResultsDisplay = dynamic(() => import('@/components/ResultsDisplay'), {
   ssr: false,
   loading: () => <div>Loading results...</div>,
 })
+
+// Initialize calculation service
+const enhancedCalculationService = new EnhancedCalculationService()
 
 export default function Home() {
   const [calculationMode, setCalculationMode] = useState<'individual' | 'couple'>('couple')
@@ -26,51 +31,74 @@ export default function Home() {
     setCalculationResult(null)
 
     try {
-      const endpoint = calculationMode === 'individual'
-        ? '/api/calculate/enhanced/individual'
-        : '/api/calculate/enhanced/couple'
+      let result: any
 
-      // Transform the data to match API expectations
-      let requestBody: any
       if (calculationMode === 'individual') {
-        requestBody = {
-          ...data.individual,
-          discountRate: data.assumptions?.discountRate,
+        // Validate required fields
+        const individualData = data.individual
+        if (!individualData.birthDate || !individualData.pia || !individualData.lifeExpectancy || individualData.inflationRate === undefined) {
+          throw new Error('Missing required fields')
+        }
+
+        const effectiveDiscountRate = data.assumptions?.discountRate ?? config.calculationDefaults.DEFAULT_DISCOUNT_RATE
+
+        // Use user-first calculation if claiming age is provided, otherwise use optimal calculation
+        if (individualData.claimingAge !== undefined) {
+          result = enhancedCalculationService.calculateIndividualUserSelected({
+            birthDate: individualData.birthDate,
+            pia: individualData.pia,
+            lifeExpectancy: individualData.lifeExpectancy,
+            inflationRate: individualData.inflationRate,
+            discountRate: effectiveDiscountRate,
+            userClaimingAge: individualData.claimingAge,
+          })
+        } else {
+          result = enhancedCalculationService.calculateIndividualOptimal({
+            birthDate: individualData.birthDate,
+            pia: individualData.pia,
+            lifeExpectancy: individualData.lifeExpectancy,
+            inflationRate: individualData.inflationRate,
+            discountRate: effectiveDiscountRate,
+          })
         }
       } else {
-        requestBody = {
-          spouse1: data.couple.spouse1,
-          spouse2: data.couple.spouse2,
-          inflationRate: data.couple.inflationRate,
-          discountRate: data.assumptions?.discountRate,
+        // Couple calculation
+        const coupleData = data.couple
+        if (!coupleData.spouse1 || !coupleData.spouse2 || coupleData.inflationRate === undefined) {
+          throw new Error('Missing required fields')
+        }
+
+        const effectiveDiscountRate = data.assumptions?.discountRate ?? config.calculationDefaults.DEFAULT_DISCOUNT_RATE
+
+        // Use user-first calculation if claiming ages are provided, otherwise use optimal calculation
+        if (coupleData.spouse1.claimingAge !== undefined && coupleData.spouse2.claimingAge !== undefined) {
+          result = enhancedCalculationService.calculateCoupleUserSelected({
+            spouse1: coupleData.spouse1,
+            spouse2: coupleData.spouse2,
+            inflationRate: coupleData.inflationRate,
+            discountRate: effectiveDiscountRate,
+            userSpouse1Age: coupleData.spouse1.claimingAge,
+            userSpouse2Age: coupleData.spouse2.claimingAge,
+          })
+        } else {
+          result = enhancedCalculationService.calculateCoupleOptimal({
+            spouse1: coupleData.spouse1,
+            spouse2: coupleData.spouse2,
+            inflationRate: coupleData.inflationRate,
+            discountRate: effectiveDiscountRate,
+          })
         }
       }
 
-      console.log('Sending to API:', requestBody)
+      console.log('Calculation result:', result)
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestBody),
-      })
-
-      if (!response.ok) {
-        const errorData = await response.json()
-        throw new Error(errorData.error || 'Calculation failed')
+      // Wrap result in CalculationResult format for ResultsDisplay component
+      const wrappedResult: any = {
+        type: calculationMode,
+        [calculationMode]: result,
       }
 
-      const result = await response.json()
-      console.log('Calculation result:', result)
-      
-      // Unwrap the result - API returns {type: 'couple', couple: {...}} or {type: 'individual', individual: {...}}
-      // but ResultsDisplay expects the data directly
-      const unwrappedResult = calculationMode === 'couple' ? result.couple : result.individual
-      console.log('Unwrapped result:', unwrappedResult)
-      console.log('Setting calculation result...')
-      
-      setCalculationResult(unwrappedResult)
+      setCalculationResult(wrappedResult)
       console.log('Result set!')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred')

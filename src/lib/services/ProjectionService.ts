@@ -121,8 +121,8 @@ export class ProjectionService {
       let monthsInYear = 12;
       
       // For the claiming year, calculate partial year based on claiming month
-      if (age === claimingAge && input.claimingDate) {
-        const claimingDate = new Date(input.claimingDate);
+      if (age === claimingAge && (input as any).claimingDate) {
+        const claimingDate = new Date((input as any).claimingDate);
         const claimingMonth = claimingDate.getMonth(); // 0-11
         // Benefits start the month of claiming, so months = 12 - claimingMonth
         monthsInYear = 12 - claimingMonth;
@@ -279,14 +279,14 @@ export class ProjectionService {
       // Calculate partial year months for each spouse separately
       let spouse1Months = 12;
       let spouse2Months = 12;
-      
-      if (spouse1Age === spouse1ClaimingAge && spouse1Claimed && input.spouse1.claimingDate) {
-        const claimingMonth = new Date(input.spouse1.claimingDate).getMonth();
+
+      if (spouse1Age === spouse1ClaimingAge && spouse1Claimed && (input.spouse1 as any).claimingDate) {
+        const claimingMonth = new Date((input.spouse1 as any).claimingDate).getMonth();
         spouse1Months = 12 - claimingMonth;
       }
-      
-      if (spouse2Age === spouse2ClaimingAge && spouse2Claimed && input.spouse2.claimingDate) {
-        const claimingMonth = new Date(input.spouse2.claimingDate).getMonth();
+
+      if (spouse2Age === spouse2ClaimingAge && spouse2Claimed && (input.spouse2 as any).claimingDate) {
+        const claimingMonth = new Date((input.spouse2 as any).claimingDate).getMonth();
         spouse2Months = 12 - claimingMonth;
       }
       
