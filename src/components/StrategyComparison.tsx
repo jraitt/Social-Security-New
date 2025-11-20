@@ -410,7 +410,7 @@ const StrategyComparison: React.FC<StrategyComparisonProps> = ({
             </div>
             <div>
               <h4 className="text-sm font-semibold text-secondary-900 mb-1">
-                You're viewing the optimal strategy
+                You&apos;re viewing the optimal strategy
               </h4>
               <p className="text-xs text-secondary-700">
                 This strategy maximizes your total lifetime benefits. Select a different strategy from the dropdown above to compare.
